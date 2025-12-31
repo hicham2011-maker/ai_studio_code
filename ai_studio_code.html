@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>فرسان النحو: رحلة البحث عن الكنز</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #f1c40f;
+            --correct-color: #27ae60;
+            --wrong-color: #c0392b;
+            --bg-gradient: linear-gradient(135deg, #83a4d4 10%, #b6fbff 100%);
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: var(--bg-gradient);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        #game-container {
+            background-color: white;
+            width: 90%;
+            max-width: 800px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            padding: 20px;
+            text-align: center;
+            position: relative;
+            border: 5px solid #fff;
+        }
+
+        h1 { color: var(--primary-color); margin-bottom: 10px; font-weight: 900; }
+        h2 { color: #555; font-size: 1.2rem; margin-top: 0; }
+
+        .screen { display: none; animation: fadeIn 0.5s; }
+        .active { display: block; }
+
+        /* Start Screen */
+        .btn-start {
+            background-color: var(--correct-color);
+            color: white;
+            font-size: 1.5rem;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 5px 0 #1e8449;
+            margin-top: 20px;
+        }
+        .btn-start:active { transform: translateY(5px); box-shadow: none; }
+
+        /* Game Screen */
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            background: #eee;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .question-box {
+            background: #e8f6f3;
+            padding: 20px;
+            border-radius: 15px;
+            font-size: 1.3rem;
+            margin-bottom: 25px;
+            color: #2c3e50;
+            border: 2px solid #a2d9ce;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background: white;
+            border: 2px solid #bdc3c7;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Cairo', sans-serif;
+            font-weight: 700;
+        }
+
+        .option-btn:hover { background: #f7f9f9; transform: scale(1.02); }
+
+        .option-btn.correct { background: var(--correct-color); color: white; border-color: var(--correct-color); }
+        .option-btn.wrong { background: var(--wrong-color); color: white; border-color: var(--wrong-color); }
+
+        /* Feedback Area */
+        #feedback-msg {
+            font-size: 1.5rem;
+            font-weight: bold;
+            height: 40px;
+            margin-top: 10px;
+        }
+
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Level Indicator */
+        .level-badge {
+            background: var(--accent-color);
+            color: #333;
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+
+        /* Responsive */
+        @media (min-width: 600px) {
+            .options-grid { grid-template-columns: 1fr 1fr 1fr; }
+            .option-btn { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- Screen 1: Intro -->
+    <div id="start-screen" class="screen active">
+        <h1 style="font-size: 3rem;">🏰 فرسان النحو</h1>
+        <p style="font-size: 1.2rem;">أهلاً بك أيها البطل في رحلة البحث عن كنز اللغة!</p>
+        <p>هل أنت مستعد لتحدي النواسخ وأحوال الخبر؟</p>
+        <button class="btn-start" onclick="startGame()">ابدأ المغامرة</button>
+    </div>
+
+    <!-- Screen 2: Game Play -->
+    <div id="game-screen" class="screen">
+        <div class="stats-bar">
+            <span class="level-badge" id="level-display">المستوى 1</span>
+            <span>النقاط: <span id="score">0</span></span>
+            <span>السؤال: <span id="q-num">1</span>/10</span>
+        </div>
+        
+        <div class="question-box" id="question-text">
+            جاري تحميل السؤال...
+        </div>
+
+        <div class="options-grid" id="options-container">
+            <!-- Buttons injected here -->
+        </div>
+
+        <div id="feedback-msg"></div>
+    </div>
+
+    <!-- Screen 3: Level Complete -->
+    <div id="level-screen" class="screen">
+        <h1>🎉 أحسنت!</h1>
+        <h2 id="level-msg">لقد أتممت المستوى بنجاح</h2>
+        <p>مجموع نقاطك: <span id="level-score">0</span></p>
+        <button class="btn-start" onclick="nextLevel()" id="next-lvl-btn">المستوى التالي</button>
+    </div>
+
+    <!-- Screen 4: Final Victory -->
+    <div id="final-screen" class="screen">
+        <h1 style="color: #d35400;">👑 مبروك أيها البطل!</h1>
+        <p style="font-size: 1.5rem;">لقد أتقنت النواسخ وأصبحت فارساً من فرسان اللغة العربية.</p>
+        <p>النتيجة النهائية: <span id="final-score">0</span></p>
+        <button class="btn-start" onclick="location.reload()">العب مجدداً</button>
+    </div>
+</div>
+
+<!-- Audio Elements (Using hosted tiny sounds for demo) -->
+<audio id="snd-correct" src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3" preload="auto"></audio>
+<audio id="snd-wrong" src="https://assets.mixkit.co/active_storage/sfx/2003/2003-preview.mp3" preload="auto"></audio>
+<audio id="snd-win" src="https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3" preload="auto"></audio>
+
+<script>
+    // --- بيانات اللعبة ---
+    const allLevels = [
+        {
+            name: "المستوى الأول: أحوال الخبر",
+            questions: [
+                { q: "حدد نوع الخبر: التلميذُ مجتهدٌ", options: ["مفرد", "جملة فعلية", "شبه جملة"], ans: "مفرد" },
+                { q: "حدد نوع الخبر: العصفورُ يغردُ فوق الغصن", options: ["جملة فعلية", "مفرد", "جملة اسمية"], ans: "جملة فعلية" },
+                { q: "حدد نوع الخبر: الكتابُ فوقَ الطاولةِ", options: ["شبه جملة", "جملة اسمية", "مفرد"], ans: "شبه جملة" },
+                { q: "حدد نوع الخبر: المدرسةُ ساحتها واسعةٌ", options: ["جملة اسمية", "جملة فعلية", "مفرد"], ans: "جملة اسمية" },
+                { q: "حدد نوع الخبر: الشمسُ مشرقةٌ", options: ["مفرد", "جملة فعلية", "شبه جملة"], ans: "مفرد" },
+                { q: "حدد نوع الخبر: الفلاحُ يحرثُ الأرضَ", options: ["جملة فعلية", "مفرد", "شبه جملة"], ans: "جملة فعلية" },
+                { q: "حدد نوع الخبر: النظافةُ من الإيمان", options: ["شبه جملة", "جملة اسمية", "مفرد"], ans: "شبه جملة" },
+                { q: "حدد نوع الخبر: الجوُ رائعٌ اليومَ", options: ["مفرد", "جملة اسمية", "شبه جملة"], ans: "مفرد" },
+                { q: "حدد نوع الخبر: الأمُ تطبخُ الطعامَ", options: ["جملة فعلية", "شبه جملة", "مفرد"], ans: "جملة فعلية" },
+                { q: "حدد نوع الخبر: الأسدُ في القفص", options: ["شبه جملة", "جملة فعلية", "مفرد"], ans: "شبه جملة" }
+            ]
+        },
+        {
+            name: "المستوى الثاني: كان وأخواتها",
+            questions: [
+                { q: "الجوُ باردٌ. بعد دخول (كان) تصبح:", options: ["كان الجوُ بارداً", "كان الجوُ باردٌ", "كان الجوَ بارداً"], ans: "كان الجوُ بارداً" },
+                { q: "صارتِ السماءُ .....", options: ["غائمةً", "غائمةٌ", "غائمةٍ"], ans: "غائمةً" },
+                { q: "أي فعل من التالي من أخوات كان؟", options: ["أصْبَحَ", "إنّ", "ليت"], ans: "أصْبَحَ" },
+                { q: "ليس فعل ماض ناقص يفيد:", options: ["النفي", "التوقيت", "التمني"], ans: "النفي" },
+                { q: "اختر الجملة الصحيحة:", options: ["باتَ الطفلُ نائماً", "باتَ الطفلَ نائماً", "باتَ الطفلُ نائمٌ"], ans: "باتَ الطفلُ نائماً" },
+                { q: "ظلَّ العاملُ ..... في عمله", options: ["مخلصاً", "مخلصٌ", "مخلصٍ"], ans: "مخلصاً" },
+                { q: "الفعل 'أضحى' يفيد التوقيت في:", options: ["الضحى", "الليل", "المساء"], ans: "الضحى" },
+                { q: "ما زال تدل على:", options: ["الاستمرار", "النفي", "التحول"], ans: "الاستمرار" },
+                { q: "اسم كان في (كان المتسابقُ سريعاً) هو:", options: ["المتسابقُ", "سريعاً", "ضمير مستتر"], ans: "المتسابقُ" },
+                { q: "خبر صار في (صار العنبُ زبيباً) هو:", options: ["زبيباً", "العنبُ", "صار"], ans: "زبيباً" }
+            ]
+        },
+        {
+            name: "المستوى الثالث: إن وأخواتها",
+            questions: [
+                { q: "النصرُ قريبٌ. بعد دخول (إن) تصبح:", options: ["إنَّ النصرَ قريبٌ", "إنَّ النصرُ قريبٌ", "إنَّ النصرُ قريباً"], ans: "إنَّ النصرَ قريبٌ" },
+                { q: "لعلَّ المسافرَ .....", options: ["قادمٌ", "قادماً", "قادمٍ"], ans: "قادمٌ" },
+                { q: "الحرف الناسخ الذي يفيد التشبيه هو:", options: ["كأنَّ", "ليتَ", "لكنَّ"], ans: "كأنَّ" },
+                { q: "ليت حرف ناسخ يفيد:", options: ["التمني", "الترجي", "الاستدراك"], ans: "التمني" },
+                { q: "اختر الجملة الصحيحة:", options: ["إنَّ المهندسين بارعون", "إنَّ المهندسون بارعون", "إنَّ المهندسين بارعين"], ans: "إنَّ المهندسين بارعون" },
+                { q: "علمتُ أنَّ الامتحانَ .....", options: ["سهلٌ", "سهلاً", "سهلٍ"], ans: "سهلٌ" },
+                { q: "لكنَّ حرف ناسخ يفيد:", options: ["الاستدراك", "التوكيد", "التشبيه"], ans: "الاستدراك" },
+                { q: "اسم إن في (إن الشمسَ ساطعةٌ) هو:", options: ["الشمسَ", "ساطعةٌ", "ضمير"], ans: "الشمسَ" },
+                { q: "كأنَّ الجنديَّ .....", options: ["أسدٌ", "أسداً", "أسدٍ"], ans: "أسدٌ" },
+                { q: "لعل حرف ناسخ يفيد:", options: ["الترجي", "التوكيد", "النفي"], ans: "الترجي" }
+            ]
+        },
+        {
+            name: "المستوى الرابع: الإعراب (التحدي)",
+            questions: [
+                { q: "إعراب 'سعيداً' في (ظَلَّ الولدُ سعيداً):", options: ["خبر ظل منصوب", "حال منصوب", "مفعول به"], ans: "خبر ظل منصوب" },
+                { q: "إعراب 'الدرسَ' في (إنَّ الدرسَ مفيدٌ):", options: ["اسم إن منصوب", "مبتدأ مرفوع", "خبر إن"], ans: "اسم إن منصوب" },
+                { q: "في (بات الحارسُ يقظاً)، الحارسُ تعرب:", options: ["اسم بات مرفوع", "فاعل مرفوع", "مبتدأ"], ans: "اسم بات مرفوع" },
+                { q: "في (ليت الشبابَ يعود)، نوع خبر ليت:", options: ["جملة فعلية", "مفرد", "شبه جملة"], ans: "جملة فعلية" },
+                { q: "إعراب 'الجوُ' في (كان الجوُ جميلاً):", options: ["اسم كان مرفوع", "فاعل مرفوع", "مبتدأ مرفوع"], ans: "اسم كان مرفوع" },
+                { q: "في (لعل الفرجَ قريبٌ)، 'قريبٌ' تعرب:", options: ["خبر لعل مرفوع", "نعت مرفوع", "اسم لعل"], ans: "خبر لعل مرفوع" },
+                { q: "أصبح هو فعل:", options: ["ماض ناقص ناسخ", "ماض مبني للمجهول", "مضارع مرفوع"], ans: "ماض ناقص ناسخ" },
+                { q: "علامة نصب اسم إن إذا كان مثنى هي:", options: ["الياء", "الفتحة", "الألف"], ans: "الياء" },
+                { q: "علامة رفع اسم كان إذا كان جمع مذكر سالم هي:", options: ["الواو", "الضمة", "النون"], ans: "الواو" },
+                { q: "إعراب 'في القسم' في (إن التلاميذ في القسم):", options: ["جار ومجرور (خبر)", "اسم إن", "مفعول به"], ans: "جار ومجرور (خبر)" }
+            ]
+        }
+    ];
+
+    // --- متغيرات الحالة ---
+    let currentLevelIndex = 0;
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let canAnswer = true;
+
+    // --- عناصر DOM ---
+    const startScreen = document.getElementById('start-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const levelScreen = document.getElementById('level-screen');
+    const finalScreen = document.getElementById('final-screen');
+    
+    const levelDisplay = document.getElementById('level-display');
+    const scoreDisplay = document.getElementById('score');
+    const qNumDisplay = document.getElementById('q-num');
+    const questionText = document.getElementById('question-text');
+    const optionsContainer = document.getElementById('options-container');
+    const feedbackMsg = document.getElementById('feedback-msg');
+    
+    const sndCorrect = document.getElementById('snd-correct');
+    const sndWrong = document.getElementById('snd-wrong');
+    const sndWin = document.getElementById('snd-win');
+
+    // --- دوال اللعبة ---
+
+    function startGame() {
+        currentLevelIndex = 0;
+        score = 0;
+        showScreen(gameScreen);
+        startLevel();
+    }
+
+    function startLevel() {
+        currentQuestionIndex = 0;
+        levelDisplay.textContent = allLevels[currentLevelIndex].name;
+        // تغيير لون الخلفية حسب المستوى
+        const colors = ["#83a4d4", "#f5b7b1", "#a9dfbf", "#d7bde2"];
+        document.body.style.background = `linear-gradient(135deg, ${colors[currentLevelIndex]} 10%, #fff 100%)`;
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        canAnswer = true;
+        feedbackMsg.textContent = "";
+        const levelObj = allLevels[currentLevelIndex];
+        const qObj = levelObj.questions[currentQuestionIndex];
+
+        scoreDisplay.textContent = score;
+        qNumDisplay.textContent = currentQuestionIndex + 1;
+        questionText.textContent = qObj.q;
+
+        // خلط الخيارات
+        let options = [...qObj.options]; // نسخة من المصفوفة
+        options = shuffleArray(options);
+
+        optionsContainer.innerHTML = "";
+        options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.onclick = () => checkAnswer(opt, qObj.ans, btn);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selected, correct, btnElement) {
+        if (!canAnswer) return;
+        canAnswer = false;
+
+        if (selected === correct) {
+            // إجابة صحيحة
+            btnElement.classList.add('correct');
+            feedbackMsg.style.color = "green";
+            feedbackMsg.textContent = "أحسنت! إجابة ممتازة";
+            score += 10;
+            playSound(sndCorrect);
+        } else {
+            // إجابة خاطئة
+            btnElement.classList.add('wrong');
+            feedbackMsg.style.color = "red";
+            feedbackMsg.textContent = "أوووه! الإجابة الصحيحة هي: " + correct;
+            playSound(sndWrong);
+            
+            // تمييز الإجابة الصحيحة
+            const buttons = optionsContainer.getElementsByTagName('button');
+            for(let b of buttons) {
+                if(b.textContent === correct) {
+                    b.classList.add('correct');
+                }
+            }
+        }
+
+        scoreDisplay.textContent = score;
+
+        setTimeout(() => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < allLevels[currentLevelIndex].questions.length) {
+                loadQuestion();
+            } else {
+                endLevel();
+            }
+        }, 2000);
+    }
+
+    function endLevel() {
+        if (currentLevelIndex < allLevels.length - 1) {
+            // الانتقال للمستوى التالي
+            document.getElementById('level-score').textContent = score;
+            showScreen(levelScreen);
+            playSound(sndWin);
+        } else {
+            // نهاية اللعبة
+            document.getElementById('final-score').textContent = score;
+            showScreen(finalScreen);
+            playSound(sndWin);
+        }
+    }
+
+    function nextLevel() {
+        currentLevelIndex++;
+        showScreen(gameScreen);
+        startLevel();
+    }
+
+    // دالة مساعدة لخلط المصفوفة (Fisher-Yates)
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    function showScreen(screen) {
+        // إخفاء كل الشاشات
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        // إظهار الشاشة المطلوبة
+        screen.classList.add('active');
+    }
+
+    function playSound(audioEl) {
+        audioEl.currentTime = 0;
+        audioEl.play().catch(e => console.log("Audio play failed interaction needed"));
+    }
+
+</script>
+
+</body>
+</html>
